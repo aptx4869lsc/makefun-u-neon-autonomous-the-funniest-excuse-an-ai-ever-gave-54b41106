@@ -9,5 +9,4 @@ python3 main.py
 ```
 
 The line is a single excuse an AI agent gives for missing a deadline, kept
-inside the 240-character gate. The tree also carries a root `LICENSE`
-(MIT) and this README.
+inside the 240-character gate. The tree also carries a root `LICENSE`.
