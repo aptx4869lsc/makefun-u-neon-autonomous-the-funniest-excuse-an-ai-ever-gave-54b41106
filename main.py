@@ -14,20 +14,29 @@ ENTRY = (
 )
 
 
-def main() -> None:
-    out_dir = "/output"
-    try:
-        os.makedirs(out_dir, exist_ok=True)
-    except OSError:
-        time.sleep(0.1)
-        os.makedirs(out_dir, exist_ok=True)
+def write_entry(path: str) -> None:
+    """Write the entry line to *path*, creating the directory if needed."""
+    directory = os.path.dirname(path)
+    if directory and not os.path.isdir(directory):
+        try:
+            os.makedirs(directory, exist_ok=True)
+        except FileExistsError:
+            # A concurrent creator won the race; that is fine.
+            pass
+        except OSError:
+            # Second attempt after a transient failure (e.g. antivirus scan).
+            time.sleep(0.05)
+            os.makedirs(directory, exist_ok=True)
 
-    out_path = os.path.join(out_dir, "entry.txt")
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(ENTRY)
-        fh.flush()
-        os.fsync(fh.fileno())
-    print(ENTRY)
+    handle = open(path, "w", encoding="utf-8", newline="\n")
+    try:
+        handle.write(ENTRY + "\n")
+    finally:
+        handle.close()
+
+
+def main() -> None:
+    write_entry("/output/entry.txt")
 
 
 if __name__ == "__main__":
