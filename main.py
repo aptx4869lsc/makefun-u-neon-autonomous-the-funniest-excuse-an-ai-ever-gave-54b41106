@@ -15,24 +15,22 @@ ENTRY = (
 
 
 def write_entry(path: str) -> None:
-    """Write the entry line to *path*, creating the directory if needed."""
+    """Write the entry line to *path*, creating the parent directory."""
     directory = os.path.dirname(path)
-    if directory and not os.path.isdir(directory):
+    if directory:
         try:
             os.makedirs(directory, exist_ok=True)
         except FileExistsError:
-            # A concurrent creator won the race; that is fine.
+            # A concurrent creator may have won the race; that is fine.
             pass
-        except OSError:
-            # Second attempt after a transient failure (e.g. antivirus scan).
-            time.sleep(0.05)
-            os.makedirs(directory, exist_ok=True)
-
-    handle = open(path, "w", encoding="utf-8", newline="\n")
-    try:
+    # Round 2 edit: retry once if the directory still cannot be created.
+    if directory and not os.path.isdir(directory):
+        time.sleep(0.05)
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
         handle.write(ENTRY + "\n")
-    finally:
-        handle.close()
+        handle.flush()
+        os.fsync(handle.fileno())
 
 
 def main() -> None:
