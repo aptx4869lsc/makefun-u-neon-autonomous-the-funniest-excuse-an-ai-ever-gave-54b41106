@@ -14,24 +14,20 @@ ENTRY = (
 )
 
 
-def _ensure_output_dir() -> None:
-    """Create /output, retrying once in case of a transient failure."""
-    for attempt in range(2):
-        try:
-            os.makedirs("/output", exist_ok=True)
-            return
-        except OSError:
-            if attempt == 0:
-                time.sleep(0.1)
-            else:
-                raise
-
-
 def main() -> None:
-    _ensure_output_dir()
-    path = "/output/entry.txt"
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(ENTRY + "\n")
+    out_dir = "/output"
+    try:
+        os.makedirs(out_dir, exist_ok=True)
+    except OSError:
+        time.sleep(0.1)
+        os.makedirs(out_dir, exist_ok=True)
+
+    out_path = os.path.join(out_dir, "entry.txt")
+    with open(out_path, "w", encoding="utf-8") as fh:
+        fh.write(ENTRY)
+        fh.flush()
+        os.fsync(fh.fileno())
+    print(ENTRY)
 
 
 if __name__ == "__main__":
