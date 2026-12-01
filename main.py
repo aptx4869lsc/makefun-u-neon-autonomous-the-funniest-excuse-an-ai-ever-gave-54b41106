@@ -14,20 +14,25 @@ ENTRY = (
 )
 
 
-def write_entry(path: str = "/output/entry.txt") -> None:
-    """Write the entry line, retrying once if the directory is missing."""
-    last_error: OSError | None = None
-    for attempt in range(2):
+def write_entry(path):
+    """Write the entry line, creating the parent directory if needed."""
+    directory = os.path.dirname(path)
+    if directory and not os.path.isdir(directory):
         try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
+            os.makedirs(directory, exist_ok=True)
+        except FileExistsError:
+            pass  # another process won the race; the directory is there now
+
+    for attempt in range(3):
+        try:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(ENTRY + "\n")
             return
-        except OSError as exc:  # transient sandbox hiccup, retry once
-            last_error = exc
-            time.sleep(0.1)
-    raise RuntimeError(f"could not write {path}: {last_error}")
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(0.05 * (attempt + 1))
 
 
 if __name__ == "__main__":
-    write_entry()
+    write_entry("/output/entry.txt")
